@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+/* Tema claro único. Tons neutros levemente quentes; o azul fica reservado aos dados. */
+:root {
+  color-scheme: light;
+
+  --plane: #f7f6f3; /* fundo da página */
+  --surface: #ffffff; /* cartões e painel */
+  --map: #f3f2ee; /* fundo do mapa */
+  --ink: #191919; /* texto principal */
+  --ink-2: #5f5d58; /* texto secundário, eixos, legendas */
+  --ink-3: #8a877f; /* rótulos de apoio */
+  --hairline: rgba(11, 11, 11, 0.08);
+  --grid: #ebe9e4;
+  --axis: #c9c6bf;
+
+  --series: #257de0; /* série da UF (slot 1 da paleta categórica) */
+  --reference: #a8a49b; /* série de referência (média das UFs) */
+  --state-neutral: #dedbd3; /* UF com o mapa de calor desligado */
+}
+
+@theme inline {
+  --color-plane: var(--plane);
+  --color-surface: var(--surface);
+  --color-map: var(--map);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-hairline: var(--hairline);
+  --color-grid: var(--grid);
+  --color-series: var(--series);
+  --color-reference: var(--reference);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Tooltip do Leaflet no padrão visual do painel */
+.leaflet-tooltip.map-tooltip {
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 24px -8px rgba(25, 25, 25, 0.25);
+  font-family: inherit;
+}
+.leaflet-tooltip.map-tooltip::before {
+  display: none;
+}
+.leaflet-container {
+  font-family: inherit;
+}
+.leaflet-container:focus,
+.leaflet-interactive:focus {
+  outline: none;
+}
+
+/* Slider de anos */
+input[type="range"].year-slider {
+  appearance: none;
+  height: 2px;
+  background: var(--axis);
+  border-radius: 999px;
+}
+input[type="range"].year-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--ink);
+  cursor: pointer;
+}
+input[type="range"].year-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--ink);
+  cursor: pointer;
+}
+input[type="range"].year-slider:disabled {
+  opacity: 0.35;
+}
+
+/* OpenStreetMap esmaecido: tira boa parte da saturação para o azul dos dados se destacar.
+   O filtro vale só para os tiles; marcadores, tooltips e controles ficam com as cores originais. */
+.leaflet-tile-pane {
+  filter: grayscale(0.85) brightness(1.06) contrast(0.88);
+}
+.leaflet-control-attribution {
+  border-radius: 6px 0 0 0;
+  background: rgb(255 255 255 / 0.8) !important;
+  color: var(--ink-3);
+  font-size: 10px;
+}
+.leaflet-control-attribution a {
+  color: var(--ink-2);
+}
+
+/* Etiqueta da UF: sigla numa pílula branca sobre o polígono colorido, centrada no ponto do rótulo.
+   Posição final = centro do ícone + deslocamento (--ox/--oy, só nas siglas deslocadas na visão
+   nacional), com escala (--scale) para hover e seleção. */
+.uf-label-anchor {
+  background: none;
+  border: none;
+}
+.uf-label {
+  --ox: 0px;
+  --oy: 0px;
+  --scale: 1;
+  position: absolute;
+  z-index: 1; /* acima da linha de ligação */
+  left: 50%;
+  top: 50%;
+  padding: 3px 6px;
+  transform: translate(calc(-50% + var(--ox)), calc(-50% + var(--oy))) scale(var(--scale));
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.94);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    0 1px 4px -1px rgb(25 25 25 / 0.3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+.leaflet-container[data-zoom-band="far"] .uf-label {
+  padding: 2px 4px;
+  font-size: 9.5px;
+}
+.leaflet-container[data-zoom-band="far"] [data-callout] .uf-label {
+  --ox: var(--dx);
+  --oy: var(--dy);
+}
+.leaflet-marker-icon:hover .uf-label,
+.leaflet-marker-icon:focus-visible .uf-label {
+  --scale: 1.1;
+}
+.leaflet-marker-icon:focus-visible {
+  outline: none;
+}
+.leaflet-marker-icon:focus-visible .uf-label {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 1px 4px -1px rgb(25 25 25 / 0.3);
+}
+.uf-label.is-selected {
+  --scale: 1.12;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+/* Linha do rótulo deslocado até o ponto real da UF (só na visão nacional). */
+/* Especificidade acima de ".leaflet-map-pane svg { z-index: 200 }" do Leaflet, que poria a linha
+   por cima do círculo. */
+.leaflet-marker-icon svg.uf-leader {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 0;
+  display: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.leaflet-container[data-zoom-band="far"] svg.uf-leader {
+  display: block;
+}
+.uf-leader line {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+.uf-leader circle {
+  fill: var(--ink-2);
+  stroke: var(--surface);
+  stroke-width: 1;
+}

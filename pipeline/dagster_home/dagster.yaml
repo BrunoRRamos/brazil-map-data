@@ -1,0 +1,18 @@
+# Armazena runs, eventos e schedules do Dagster no Postgres do docker-compose.
+# Ative com: export DAGSTER_HOME="$(pwd)/dagster_home"
+storage:
+  postgres:
+    postgres_db:
+      hostname:
+        env: DAGSTER_PG_HOST
+      port:
+        env: DAGSTER_PG_PORT
+      username:
+        env: DAGSTER_PG_USER
+      password:
+        env: DAGSTER_PG_PASSWORD
+      db_name:
+        env: DAGSTER_PG_DB
+
+telemetry:
+  enabled: false
